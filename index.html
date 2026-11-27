@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>GTA 6 — Checklista misji i zadań</title>
+<style>
+  :root{ color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; padding:0;
+    background:#f3f2ee;
+    color:#201d1a;
+    font-family: "Segoe UI", Arial, sans-serif;
+    line-height:1.45;
+  }
+  header {
+    background:linear-gradient(135deg,#ff6a3d,#ff3d7f);
+    color:#fff;
+    padding:28px 24px 22px;
+  }
+  header h1 { margin:0 0 6px; font-size:1.6em; letter-spacing:.5px; }
+  header p { margin:0; font-size:.92em; opacity:.95; }
+
+  .wrap { max-width:900px; margin:0 auto; padding:20px 16px 60px; }
+
+  .disclaimer {
+    background:#fff8e1; border:1px solid #f0d78c; border-radius:8px;
+    padding:12px 16px; font-size:.86em; color:#6b5300; margin:18px 0 22px;
+  }
+  .disclaimer a { color:#6b5300; }
+
+  .legend {
+    display:flex; flex-wrap:wrap; gap:14px;
+    background:#fff; border:1px solid #e3e0d8; border-radius:8px;
+    padding:12px 16px; margin-bottom:22px; font-size:.88em;
+  }
+  .legend-item { display:flex; align-items:center; gap:7px; }
+  .swatch { width:14px; height:14px; border-radius:3px; flex-shrink:0; display:inline-block; }
+  .sw-story { background:#2d2a26; }
+  .sw-finale { background:#dc2626; }
+  .sw-missable { background:#d97706; }
+
+  .progress-bar-outer {
+    background:#e3e0d8; border-radius:6px; height:10px; overflow:hidden; margin-bottom:28px;
+  }
+  .progress-bar-inner {
+    background:linear-gradient(90deg,#ff6a3d,#ff3d7f); height:100%; width:0%;
+    transition:width .25s ease;
+  }
+  .progress-label { font-size:.82em; color:#6b665c; margin-bottom:4px; text-align:right; }
+
+  details.chapter {
+    background:#fff; border:1px solid #e3e0d8; border-radius:10px;
+    margin-bottom:16px; overflow:hidden;
+  }
+  details.chapter[open] { box-shadow:0 1px 4px rgba(0,0,0,.05); }
+  summary.chapter-head {
+    cursor:pointer; list-style:none; padding:16px 18px;
+    display:flex; justify-content:space-between; align-items:center;
+    background:#2d2a26; color:#fff;
+  }
+  summary.chapter-head::-webkit-details-marker { display:none; }
+  summary.chapter-head .ch-title { font-size:1.08em; font-weight:700; }
+  summary.chapter-head .ch-sub { font-size:.8em; opacity:.8; font-weight:400; margin-top:2px; }
+  summary.chapter-head .ch-count { font-size:.82em; opacity:.9; white-space:nowrap; margin-left:10px; }
+
+  .chapter-body { padding:14px 18px 18px; }
+
+  .section-label {
+    font-size:.78em; text-transform:uppercase; letter-spacing:.06em;
+    color:#8a8578; margin:14px 0 6px; font-weight:700;
+  }
+  .section-label:first-child { margin-top:0; }
+
+  ul.task-list { list-style:none; margin:0; padding:0; }
+  ul.task-list li {
+    display:flex; align-items:flex-start; gap:10px;
+    padding:7px 8px; border-radius:6px;
+  }
+  ul.task-list li:hover { background:#f7f6f2; }
+  ul.task-list input[type=checkbox] {
+    margin-top:3px; width:16px; height:16px; flex-shrink:0; cursor:pointer;
+    accent-color:#ff3d7f;
+  }
+  .item-text { flex:1; font-size:.95em; }
+  .item-text .note { display:block; font-size:.8em; font-weight:400; color:#8a8578; margin-top:1px; }
+
+  li.story .item-text { font-weight:700; color:#201d1a; }
+  li.story.checked .item-text { text-decoration:line-through; opacity:.5; font-weight:700; }
+
+  li.finale { background:#fdecea; border:1px solid #f6c3bb; }
+  li.finale .item-text { font-weight:700; color:#b91c1c; }
+  li.finale .note { color:#b91c1c; opacity:.85; }
+  li.finale.checked .item-text { text-decoration:line-through; opacity:.55; }
+
+  li.missable .item-text { color:#b45309; font-weight:400; }
+  li.missable .note { color:#b45309; }
+  li.missable.checked .item-text { text-decoration:line-through; opacity:.5; }
+
+  .badge {
+    display:inline-block; font-size:.68em; font-weight:700; letter-spacing:.03em;
+    padding:1px 6px; border-radius:10px; margin-left:6px; vertical-align:middle;
+  }
+  .badge-pnr { background:#dc2626; color:#fff; }
+  .badge-miss { background:#f59e0b; color:#fff; }
+
+  footer.app-footer {
+    max-width:900px; margin:0 auto; padding:0 16px 40px;
+    font-size:.78em; color:#8a8578;
+  }
+  footer.app-footer a { color:#8a8578; }
+
+  .reset-btn {
+    background:#fff; border:1px solid #e3e0d8; border-radius:6px;
+    padding:6px 12px; font-size:.82em; cursor:pointer; color:#6b665c;
+    margin-bottom:16px;
+  }
+  .reset-btn:hover { background:#f7f6f2; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GTA 6 — Checklista misji i zadań</h1>
+  <p>Podział na rozdziały · misje fabularne pogrubione · zadania bez możliwości powrotu po zakończeniu rozdziału oznaczone kolorem</p>
+</header>
+
+<div class="wrap">
+
+  <div class="disclaimer">
+    <strong>Uwaga:</strong> GTA 6 to bardzo świeża premiera, więc nazwy i dokładna kolejność niektórych misji (zwłaszcza w rozdziałach 3–5) pochodzą ze społecznościowych poradników (m.in. PowerPyx, Game8, VideoGamesChronicle, FinalBoss) i mogą się nieznacznie różnić od ostatecznej gry lub kolejnych aktualizacji. Lista nie obejmuje wszystkich zadań pobocznych (Strangers &amp; Freaks, kolekcjonerki) — skupia się na misjach głównego wątku oraz najważniejszych, znanych zadaniach, które przepadają po zakończeniu rozdziału.
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="swatch sw-story"></span> pogrubione = misja fabularna</div>
+    <div class="legend-item"><span class="swatch sw-finale"></span> czerwone tło = misja kończąca rozdział (punkt bez powrotu)</div>
+    <div class="legend-item"><span class="swatch sw-missable"></span> pomarańczowy = zadanie/aktywność do zrobienia przed końcem rozdziału</div>
+  </div>
+
+  <div class="progress-label" id="progressLabel">0 / 0 ukończone</div>
+  <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar"></div></div>
+
+  <button class="reset-btn" id="resetBtn">Wyczyść zaznaczenia</button>
+
+  <!-- CHAPTER 1 -->
+  <details class="chapter" open>
+    <summary class="chapter-head">
+      <div><div class="ch-title">Rozdział 1 — Just Like Paradise</div><div class="ch-sub">Leonida / Hamlet → szpital w Vice City</div></div>
+      <div class="ch-count">22 misje</div>
+    </summary>
+    <div class="chapter-body">
+      <div class="section-label">Misje fabularne</div>
+      <ul class="task-list" data-chapter="1">
+        <li class="story"><input type="checkbox"><span class="item-text">Prolog <span class="note">Lucia rozmawia z kuratorką</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Gone Fishing <span class="note">Jason i Donnie zajmują się przemytem</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Gear Up <span class="note">Jason kupuje broń długą</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Just a Scratch <span class="note">naprawa samochodu Jasona</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Lab Fees <span class="note">odbiór czynszu</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Unwanted Attention <span class="note">Cal i Jason jadą do Hamlet</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Pipework <span class="note">naprawa hydrauliki u Mandy</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Hey Arnold! <span class="note">poszukiwanie pośrednika</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Island Dreams <span class="note">nurkowanie</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Feng Shui <span class="note">przeprowadzka mebli</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Coming Home <span class="note">powrót Lucii</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Buck Me <span class="note">wspólna „bankowa" robota</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Clean Up After Donnie <span class="note">odbiór paczki</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Down to Earth <span class="note">przemyt</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Clear Skies <span class="note">wizyta u motocyklistów</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Day Release <span class="note">nocny wypad z Mattią</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Swamped <span class="note">spotkanie z Kingfisherami</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Don Gone <span class="note">"zniknięcie" Donniego</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Recalibration <span class="note">czas z Calem</span></span></li>
+        <li class="story finale"><input type="checkbox"><span class="item-text">Tourist Trap <span class="badge badge-pnr">BRAK POWROTU</span><span class="note">start zamkniętej sekwencji 3 misji bez swobodnej jazdy — po rozpoczęciu tracisz gotówkę/schowek i nie wracasz już do otwartego świata rozdziału 1</span></span></li>
+        <li class="story finale"><input type="checkbox"><span class="item-text">Home Sweet Home <span class="note">część zamkniętej sekwencji finałowej</span></span></li>
+        <li class="story finale"><input type="checkbox"><span class="item-text">Discharge Time <span class="note">ostatnia misja rozdziału</span></span></li>
+      </ul>
+      <div class="section-label">Zadania do zrobienia przed "Tourist Trap"</div>
+      <ul class="task-list" data-chapter="1">
+        <li class="missable"><input type="checkbox"><span class="item-text">Odbierz rum od Shirley <span class="badge badge-miss">ZNIKA</span></span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Ukradnij skuter / Penumbrę Shirley <span class="badge badge-miss">ZNIKA</span></span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Zabierz rewolwer Donniego z bagażnika (misja "Don Gone") <span class="note">da się odzyskać później ze schowka, ale wygodniej teraz</span></span></li>
+      </ul>
+    </div>
+  </details>
+
+  <!-- CHAPTER 2 -->
+  <details class="chapter">
+    <summary class="chapter-head">
+      <div><div class="ch-title">Rozdział 2 — Paradise Lost</div><div class="ch-sub">Starlet Motel, Port Gellhorn</div></div>
+      <div class="ch-count">11 misji</div>
+    </summary>
+    <div class="chapter-body">
+      <div class="section-label">Misje fabularne</div>
+      <ul class="task-list" data-chapter="2">
+        <li class="story"><input type="checkbox"><span class="item-text">What's in the Bag?</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Just Moved In</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Girls' Trip</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Moses</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Daily Driver</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Slam Dunk</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Breakfast Run</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Coffee Break <span class="note">odblokowuje swobodną zmianę postaci</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Afternoon Delight</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Thrillbillies</span></li>
+        <li class="story finale"><input type="checkbox"><span class="item-text">Checking Out <span class="badge badge-pnr">BRAK POWROTU</span><span class="note">wymaga ukończenia pozostałych misji rozdziału + ok. $15 000; na stałe kończy pobyt w Starlet Motel</span></span></li>
+      </ul>
+      <div class="section-label">Zadania do zrobienia przed "Checking Out"</div>
+      <ul class="task-list" data-chapter="2">
+        <li class="missable"><input type="checkbox"><span class="item-text">Obejrzyj pokaz Vicki w Delight's Cabaret <span class="note">dostępny tuż po misji "Girls' Trip"</span> <span class="badge badge-miss">ZNIKA</span></span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Rozpocznij wątek poboczny UFO w okolicy Starlet Motel <span class="note">można kontynuować później, ale start jest tu</span></span></li>
+      </ul>
+    </div>
+  </details>
+
+  <!-- CHAPTER 3 -->
+  <details class="chapter">
+    <summary class="chapter-head">
+      <div><div class="ch-title">Rozdział 3 — Tits Ass Drug Money</div><div class="ch-sub">Vice City</div></div>
+      <div class="ch-count">~24 misje</div>
+    </summary>
+    <div class="chapter-body">
+      <div class="section-label">Misje fabularne</div>
+      <ul class="task-list" data-chapter="3">
+        <li class="story"><input type="checkbox"><span class="item-text">Welcome to Vice City</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Dealer's Choice</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Meet the Heders</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Dubious Provenance</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Mami Knows Best</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">South Leonida Real Estate</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Tyrone</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Here, Kitty Kitty</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Car Service</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Top Billing</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Boobie Time</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">First Impressions</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Caught Slipping</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Crosstown Traffic</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Sinfrontera National Bank</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Security Expert</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Ride or Die</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Company Property</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">The Missing Link</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Safe Word</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Cooties</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Bricked Up</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Hidden Charges</span></li>
+        <li class="story finale"><input type="checkbox"><span class="item-text">The Cartel Heist <span class="badge badge-pnr">BRAK POWROTU</span><span class="note">finał rozdziału 3</span></span></li>
+      </ul>
+      <div class="section-label">Zadania do zrobienia przed końcem rozdziału</div>
+      <ul class="task-list" data-chapter="3">
+        <li class="missable"><input type="checkbox"><span class="item-text">Race Against Yago <span class="note">wyzwanie czasowe, dostępne tylko w tym rozdziale</span> <span class="badge badge-miss">ZNIKA</span></span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Kitty Litter Labs <span class="note">misja opcjonalna</span></span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Ukradnij Zorrusso dla Randy'ego</span></li>
+      </ul>
+    </div>
+  </details>
+
+  <!-- CHAPTER 4 -->
+  <details class="chapter">
+    <summary class="chapter-head">
+      <div><div class="ch-title">Rozdział 4 — Vice City, Baby</div><div class="ch-sub">Vice City</div></div>
+      <div class="ch-count">25 misji</div>
+    </summary>
+    <div class="chapter-body">
+      <div class="section-label">Misje fabularne</div>
+      <ul class="task-list" data-chapter="4">
+        <li class="story"><input type="checkbox"><span class="item-text">Ocean Beach</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Another Life</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Company Cars</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Lawyer Up</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Party Hard</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Heavy Lifting</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Photo/Shoot</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Making Gainz</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Watch It</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Cash Injections</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Amateur Hour</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Dirty Work</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Too Much Baggage</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Adventures in Babysitting</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Fresh Evidence</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Power Play</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Child's Play</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Headliners</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Close Surveillance</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Delivery Method</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Team Building</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Fully Catered</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">VCIA Takedown <span class="note">napad na lotnisko Vice City International</span></span></li>
+        <li class="story finale"><input type="checkbox"><span class="item-text">Sunset <span class="badge badge-pnr">PUNKT GRANICZNY</span><span class="note">wizyta przy recepcji hotelu Y uruchamia punkt bez odwrotu</span></span></li>
+        <li class="story finale"><input type="checkbox"><span class="item-text">Starting From Zero <span class="badge badge-pnr">BRAK POWROTU</span><span class="note">finał rozdziału — przejście do rozdziału 5 z utrzymanym poziomem poszukiwań</span></span></li>
+      </ul>
+    </div>
+  </details>
+
+  <!-- CHAPTER 5 -->
+  <details class="chapter">
+    <summary class="chapter-head">
+      <div><div class="ch-title">Rozdział 5 — Top of the World, Ma</div><div class="ch-sub">Vice City / Leonida — finał</div></div>
+      <div class="ch-count">9 misji</div>
+    </summary>
+    <div class="chapter-body">
+      <div class="section-label">Misje fabularne</div>
+      <ul class="task-list" data-chapter="5">
+        <li class="story"><input type="checkbox"><span class="item-text">Bird in the Hand</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Taking Liberties</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Doggie Bag <span class="note">spotkanie z Vinnym</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">VC Baby <span class="note">rozmowa z Mattią</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Operation Savage Glory</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Honest Abe <span class="note">negocjacje z Abe</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Unfinished Business</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Pay Abe's Fee</span></li>
+        <li class="story finale"><input type="checkbox"><span class="item-text">Protective Custody <span class="badge badge-pnr">ZRÓB ZAPIS GRY</span><span class="note">spotkanie z Abe i ucieczka do magazynu — rozpoczyna zamkniętą sekwencję finałową bez wolnej jazdy</span></span></li>
+        <li class="story finale"><input type="checkbox"><span class="item-text">The End of the Road <span class="badge badge-pnr">FINAŁ GRY</span><span class="note">ostatnia misja — kilka możliwych zakończeń, zrób osobny zapis przed startem</span></span></li>
+      </ul>
+    </div>
+  </details>
+
+</div>
+
+<footer class="app-footer">
+  Checklista bazuje na publicznie dostępnych poradnikach społecznościowych (PowerPyx, Game8, VideoGamesChronicle, FinalBoss, GamesRadar i in.), stan na listopad 2026. Zaznaczenia zapisują się lokalnie w tej przeglądarce.
+</footer>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'gta6_checklist_state_v1';
+  let state = {};
+  try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch(e){ state = {}; }
+
+  const allItems = Array.from(document.querySelectorAll('.task-list li'));
+  allItems.forEach((li, idx) => {
+    const cb = li.querySelector('input[type=checkbox]');
+    const key = 'item_' + idx + '_' + li.closest('.task-list').dataset.chapter;
+    cb.dataset.key = key;
+    if (state[key]) {
+      cb.checked = true;
+      li.classList.add('checked');
+    }
+    cb.addEventListener('change', () => {
+      state[key] = cb.checked;
+      li.classList.toggle('checked', cb.checked);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateProgress();
+    });
+  });
+
+  function updateProgress(){
+    const total = allItems.length;
+    const done = allItems.filter(li => li.querySelector('input').checked).length;
+    const pct = total ? Math.round(done/total*100) : 0;
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = done + ' / ' + total + ' ukończone (' + pct + '%)';
+  }
+  updateProgress();
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (!confirm('Wyczyścić wszystkie zaznaczenia?')) return;
+    state = {};
+    localStorage.removeItem(STORAGE_KEY);
+    allItems.forEach(li => {
+      li.querySelector('input').checked = false;
+      li.classList.remove('checked');
+    });
+    updateProgress();
+  });
+})();
+</script>
+</body>
+</html>
