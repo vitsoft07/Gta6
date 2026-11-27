@@ -41,13 +41,16 @@
   .sw-missable { background:#d97706; }
 
   .progress-bar-outer {
-    background:#e3e0d8; border-radius:6px; height:10px; overflow:hidden; margin-bottom:28px;
+    background:#e3e0d8; border-radius:6px; height:10px; overflow:hidden; margin-bottom:6px;
   }
   .progress-bar-inner {
     background:linear-gradient(90deg,#ff6a3d,#ff3d7f); height:100%; width:0%;
     transition:width .25s ease;
   }
   .progress-label { font-size:.82em; color:#6b665c; margin-bottom:4px; text-align:right; }
+  .save-status { font-size:.78em; color:#8a8578; margin:0 0 20px; text-align:right; }
+  .save-status.ok { color:#1d6b3f; }
+  .save-status.err { color:#b91c1c; font-weight:700; }
 
   details.chapter {
     background:#fff; border:1px solid #e3e0d8; border-radius:10px;
@@ -110,12 +113,70 @@
   }
   footer.app-footer a { color:#8a8578; }
 
-  .reset-btn {
+  .toolbar {
+    display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;
+  }
+  .reset-btn, .io-btn {
     background:#fff; border:1px solid #e3e0d8; border-radius:6px;
     padding:6px 12px; font-size:.82em; cursor:pointer; color:#6b665c;
-    margin-bottom:16px;
   }
-  .reset-btn:hover { background:#f7f6f2; }
+  .reset-btn:hover, .io-btn:hover { background:#f7f6f2; }
+  .io-btn.export { color:#1d6b3f; border-color:#bfe3cc; }
+  .io-btn.export:hover { background:#f1faf4; }
+  .io-btn.import { color:#1d4f8f; border-color:#bcd4f0; }
+  .io-btn.import:hover { background:#f0f6fd; }
+  .io-status {
+    font-size:.8em; color:#6b665c; align-self:center;
+  }
+  .io-status.ok { color:#1d6b3f; }
+  .io-status.err { color:#b91c1c; }
+
+  .loc-btn {
+    background:#fff7ed; border:1px solid #fcd9a8; color:#b45309;
+    border-radius:12px; font-size:.72em; font-weight:700; letter-spacing:.02em;
+    padding:2px 9px; cursor:pointer; margin-left:6px; white-space:nowrap;
+    vertical-align:middle;
+  }
+  .loc-btn:hover { background:#fef0da; }
+
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(32,29,26,.55);
+    display:none; align-items:center; justify-content:center;
+    padding:20px; z-index:1000;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal-box {
+    background:#fff; border-radius:12px; max-width:480px; width:100%;
+    max-height:90vh; overflow:auto; padding:0; box-shadow:0 10px 30px rgba(0,0,0,.25);
+  }
+  .modal-head {
+    background:#2d2a26; color:#fff; padding:14px 18px; display:flex;
+    justify-content:space-between; align-items:flex-start; gap:10px;
+  }
+  .modal-head h3 { margin:0; font-size:1.02em; }
+  .modal-head .modal-region { font-size:.8em; opacity:.75; margin-top:3px; }
+  .modal-close {
+    background:transparent; border:none; color:#fff; font-size:1.3em;
+    cursor:pointer; line-height:1; padding:0 2px; opacity:.85;
+  }
+  .modal-close:hover { opacity:1; }
+  .modal-map { display:block; width:100%; height:auto; background:#eaf2e8; }
+  .modal-body { padding:14px 18px 18px; }
+  .modal-desc { font-size:.9em; color:#3a362f; margin:0 0 10px; }
+  .modal-note {
+    font-size:.76em; color:#8a8578; border-top:1px dashed #e3e0d8; padding-top:8px;
+  }
+  .modal-map-link {
+    display:inline-block; margin:0 0 10px; font-size:.84em; font-weight:700;
+    color:#1d4f8f; text-decoration:none;
+  }
+  .modal-map-link:hover { text-decoration:underline; }
+  .map-btn {
+    background:#eef4fb; border:1px solid #bcd4f0; color:#1d4f8f;
+    border-radius:6px; padding:6px 12px; font-size:.82em; cursor:pointer;
+    text-decoration:none; display:inline-flex; align-items:center; gap:5px;
+  }
+  .map-btn:hover { background:#e3edfa; }
 </style>
 </head>
 <body>
@@ -138,8 +199,16 @@
 
   <div class="progress-label" id="progressLabel">0 / 0 ukończone</div>
   <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar"></div></div>
+  <div class="save-status" id="saveStatus">Postęp zapisuje się automatycznie w tej przeglądarce (localStorage).</div>
 
-  <button class="reset-btn" id="resetBtn">Wyczyść zaznaczenia</button>
+  <div class="toolbar">
+    <button class="reset-btn" id="resetBtn">Wyczyść zaznaczenia</button>
+    <button class="io-btn export" id="exportBtn">⬇ Eksportuj postęp</button>
+    <button class="io-btn import" id="importBtn">⬆ Importuj postęp</button>
+    <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+    <a class="map-btn" href="https://www.rockstargames.com/VI/media" target="_blank" rel="noopener">🗺️ Oficjalna mapa Rockstar (pobierz/zobacz)</a>
+    <span class="io-status" id="ioStatus"></span>
+  </div>
 
   <!-- CHAPTER 1 -->
   <details class="chapter" open>
@@ -175,9 +244,9 @@
       </ul>
       <div class="section-label">Zadania do zrobienia przed "Tourist Trap"</div>
       <ul class="task-list" data-chapter="1">
-        <li class="missable"><input type="checkbox"><span class="item-text">Odbierz rum od Shirley <span class="badge badge-miss">ZNIKA</span></span></li>
-        <li class="missable"><input type="checkbox"><span class="item-text">Ukradnij skuter / Penumbrę Shirley <span class="badge badge-miss">ZNIKA</span></span></li>
-        <li class="missable"><input type="checkbox"><span class="item-text">Zabierz rewolwer Donniego z bagażnika (misja "Don Gone") <span class="note">da się odzyskać później ze schowka, ale wygodniej teraz</span></span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Odbierz rum od Shirley <span class="badge badge-miss">ZNIKA</span><button class="loc-btn" data-loc="shirley-rum" type="button">📍 lokalizacja</button></span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Ukradnij skuter / Penumbrę Shirley <span class="badge badge-miss">ZNIKA</span><button class="loc-btn" data-loc="shirley-scooter" type="button">📍 lokalizacja</button></span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Zabierz rewolwer Donniego z bagażnika (misja "Don Gone") <span class="note">da się odzyskać później ze schowka, ale wygodniej teraz</span><button class="loc-btn" data-loc="donnie-revolver" type="button">📍 lokalizacja</button></span></li>
       </ul>
     </div>
   </details>
@@ -198,15 +267,15 @@
         <li class="story"><input type="checkbox"><span class="item-text">Daily Driver</span></li>
         <li class="story"><input type="checkbox"><span class="item-text">Slam Dunk</span></li>
         <li class="story"><input type="checkbox"><span class="item-text">Breakfast Run</span></li>
-        <li class="story"><input type="checkbox"><span class="item-text">Coffee Break <span class="note">odblokowuje swobodną zmianę postaci</span></span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Coffee Break <span class="note">obowiązkowa — tu poznajesz Wymana w motelu i odblokowujesz swobodną zmianę postaci; Wyman kieruje do Mud Clubu (patrz: Thrillbillies niżej)</span></span></li>
         <li class="story"><input type="checkbox"><span class="item-text">Afternoon Delight</span></li>
-        <li class="story"><input type="checkbox"><span class="item-text">Thrillbillies</span></li>
+        <li class="story"><input type="checkbox"><span class="item-text">Thrillbillies <span class="note">misja z wątku Wymana (Mud Club) — poradniki są niezgodne, czy to misja obowiązkowa do postępu, czy opcjonalna; dla pewności warto ją zrobić przed "Checking Out"</span></span></li>
         <li class="story finale"><input type="checkbox"><span class="item-text">Checking Out <span class="badge badge-pnr">BRAK POWROTU</span><span class="note">wymaga ukończenia pozostałych misji rozdziału + ok. $15 000; na stałe kończy pobyt w Starlet Motel</span></span></li>
       </ul>
       <div class="section-label">Zadania do zrobienia przed "Checking Out"</div>
       <ul class="task-list" data-chapter="2">
-        <li class="missable"><input type="checkbox"><span class="item-text">Obejrzyj pokaz Vicki w Delight's Cabaret <span class="note">dostępny tuż po misji "Girls' Trip"</span> <span class="badge badge-miss">ZNIKA</span></span></li>
-        <li class="missable"><input type="checkbox"><span class="item-text">Rozpocznij wątek poboczny UFO w okolicy Starlet Motel <span class="note">można kontynuować później, ale start jest tu</span></span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Obejrzyj pokaz Vicki w Delight's Cabaret <span class="note">dostępny tuż po misji "Girls' Trip"</span> <span class="badge badge-miss">ZNIKA</span><button class="loc-btn" data-loc="vicki-show" type="button">📍 lokalizacja</button></span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Rozpocznij wątek poboczny UFO w okolicy Starlet Motel <span class="note">można kontynuować później, ale start jest tu</span><button class="loc-btn" data-loc="ufo-quest" type="button">📍 lokalizacja</button></span></li>
       </ul>
     </div>
   </details>
@@ -247,9 +316,9 @@
       </ul>
       <div class="section-label">Zadania do zrobienia przed końcem rozdziału</div>
       <ul class="task-list" data-chapter="3">
-        <li class="missable"><input type="checkbox"><span class="item-text">Race Against Yago <span class="note">wyzwanie czasowe, dostępne tylko w tym rozdziale</span> <span class="badge badge-miss">ZNIKA</span></span></li>
-        <li class="missable"><input type="checkbox"><span class="item-text">Kitty Litter Labs <span class="note">misja opcjonalna</span></span></li>
-        <li class="missable"><input type="checkbox"><span class="item-text">Ukradnij Zorrusso dla Randy'ego</span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Race Against Yago <span class="note">wyzwanie czasowe, dostępne tylko w tym rozdziale</span> <span class="badge badge-miss">ZNIKA</span><button class="loc-btn" data-loc="race-yago" type="button">📍 lokalizacja</button></span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Kitty Litter Labs <span class="note">misja opcjonalna</span><button class="loc-btn" data-loc="kitty-litter" type="button">📍 lokalizacja</button></span></li>
+        <li class="missable"><input type="checkbox"><span class="item-text">Ukradnij Zorrusso dla Randy'ego<button class="loc-btn" data-loc="zorrusso-randy" type="button">📍 lokalizacja</button></span></li>
       </ul>
     </div>
   </details>
@@ -321,16 +390,128 @@
   Checklista bazuje na publicznie dostępnych poradnikach społecznościowych (PowerPyx, Game8, VideoGamesChronicle, FinalBoss, GamesRadar i in.), stan na listopad 2026. Zaznaczenia zapisują się lokalnie w tej przeglądarce.
 </footer>
 
+<!-- Modal z lokalizacją -->
+<div class="modal-overlay" id="locModalOverlay">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <h3 id="locModalTitle">Tytuł</h3>
+        <div class="modal-region" id="locModalRegion">Region</div>
+      </div>
+      <button class="modal-close" id="locModalClose" type="button" aria-label="Zamknij">&times;</button>
+    </div>
+    <svg id="locModalMap" class="modal-map" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="waterPattern" width="18" height="18" patternUnits="userSpaceOnUse">
+          <rect width="18" height="18" fill="#cfe3f0"/>
+          <path d="M0,9 Q4.5,5 9,9 T18,9" stroke="#bcd7ea" stroke-width="1" fill="none"/>
+        </pattern>
+      </defs>
+      <rect width="400" height="260" fill="url(#waterPattern)"/>
+      <!-- Leonida Keys / Key Lento -->
+      <path class="region-shape" data-region="leonida" d="M20,165 C40,150 90,150 110,165 C135,175 150,200 135,225 C115,245 60,248 35,228 C15,210 10,185 20,165 Z" fill="#d7c9a0" stroke="#b7a670" stroke-width="2"/>
+      <!-- Kelly County / Port Gellhorn -->
+      <path class="region-shape" data-region="kelly" d="M110,95 C140,80 200,80 230,100 C250,115 245,150 220,170 C190,190 140,185 115,165 C95,145 95,115 110,95 Z" fill="#cdd9b8" stroke="#a9ba8c" stroke-width="2"/>
+      <!-- Vice City -->
+      <path class="region-shape" data-region="vicecity" d="M235,20 C280,5 350,15 375,45 C395,75 385,120 350,140 C310,160 260,150 235,120 C215,95 215,45 235,20 Z" fill="#e3cfd9" stroke="#c49fb3" stroke-width="2"/>
+
+      <!-- stylizowane "drogi" (ilustracyjne, nie rzeczywisty układ) -->
+      <g stroke="#fff" stroke-width="2" stroke-dasharray="1,5" stroke-linecap="round" opacity=".8">
+        <path d="M35,175 L120,215" fill="none"/>
+        <path d="M70,160 L95,235" fill="none"/>
+        <path d="M120,100 L220,160" fill="none"/>
+        <path d="M150,90 L170,175" fill="none"/>
+        <path d="M245,35 L365,120" fill="none"/>
+        <path d="M250,100 L340,45" fill="none"/>
+      </g>
+
+      <text x="45" y="240" font-size="11" fill="#5a5138" font-family="Segoe UI, Arial, sans-serif" font-weight="700">Leonida Keys</text>
+      <text x="130" y="188" font-size="11" fill="#45512f" font-family="Segoe UI, Arial, sans-serif" font-weight="700">Kelly County</text>
+      <text x="275" y="150" font-size="11" fill="#6b3b54" font-family="Segoe UI, Arial, sans-serif" font-weight="700">Vice City</text>
+
+      <!-- róża kompasu -->
+      <g transform="translate(368,232)" opacity=".85">
+        <circle r="16" fill="#fff" stroke="#8a8578" stroke-width="1"/>
+        <path d="M0,-12 L4,0 L0,12 L-4,0 Z" fill="#dc2626"/>
+        <text x="0" y="-19" font-size="8" text-anchor="middle" fill="#5a564c" font-family="Segoe UI, Arial, sans-serif">N</text>
+      </g>
+
+      <g id="locMarkers"></g>
+    </svg>
+    <div class="modal-body">
+      <p class="modal-desc" id="locModalDesc">Opis.</p>
+      <a class="modal-map-link" href="https://www.rockstargames.com/VI/media" target="_blank" rel="noopener">🗺️ Otwórz oficjalną mapę Leonidy (rockstargames.com) ↗</a>
+      <div class="modal-note">Grafika powyżej to tylko poglądowy schemat regionu (nie oficjalna mapa gry — nie mogę kopiować ani osadzać materiału objętego prawami Rockstar Games). Dokładną trasę sprawdzisz na oficjalnej mapie pod linkiem powyżej, szukając: <strong id="locModalSearchHint"></strong></div>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
-  const STORAGE_KEY = 'gta6_checklist_state_v1';
+  const STORAGE_KEY = 'gta6_checklist_state_v2';
+  const saveStatusEl = document.getElementById('saveStatus');
+
+  function storageAvailable(){
+    try {
+      const t = '__gta6_test__';
+      localStorage.setItem(t, '1');
+      localStorage.removeItem(t);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  const hasStorage = storageAvailable();
+
+  function setSaveStatus(kind, msg){
+    saveStatusEl.textContent = msg;
+    saveStatusEl.className = 'save-status' + (kind ? ' ' + kind : '');
+  }
+
+  if (!hasStorage) {
+    setSaveStatus('err', 'Uwaga: ta przeglądarka blokuje localStorage (np. tryb prywatny) — zaznaczenia NIE będą zapamiętane po zamknięciu karty. Użyj eksportu/importu JSON, żeby zachować postęp.');
+  }
+
+  function saveState(){
+    if (!hasStorage) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2,'0');
+      const mm = String(now.getMinutes()).padStart(2,'0');
+      setSaveStatus('ok', 'Zapisano lokalnie w przeglądarce o ' + hh + ':' + mm + '.');
+    } catch (e) {
+      setSaveStatus('err', 'Nie udało się zapisać postępu lokalnie (brak miejsca lub ograniczenia przeglądarki). Użyj eksportu JSON jako kopii zapasowej.');
+    }
+  }
+
+  function slugify(text){
+    return text.toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g,'')
+      .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  }
+
+  function makeKey(li){
+    const chapter = li.closest('.task-list').dataset.chapter;
+    const textSpan = li.querySelector('.item-text');
+    // first text node = mission/task title, before any badge/note spans
+    let title = '';
+    for (const node of textSpan.childNodes){
+      if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()){
+        title = node.textContent.trim();
+        break;
+      }
+    }
+    return 'ch' + chapter + '__' + slugify(title);
+  }
+
   let state = {};
   try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch(e){ state = {}; }
 
   const allItems = Array.from(document.querySelectorAll('.task-list li'));
-  allItems.forEach((li, idx) => {
+  allItems.forEach((li) => {
     const cb = li.querySelector('input[type=checkbox]');
-    const key = 'item_' + idx + '_' + li.closest('.task-list').dataset.chapter;
+    const key = makeKey(li);
     cb.dataset.key = key;
     if (state[key]) {
       cb.checked = true;
@@ -339,7 +520,7 @@
     cb.addEventListener('change', () => {
       state[key] = cb.checked;
       li.classList.toggle('checked', cb.checked);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      saveState();
       updateProgress();
     });
   });
@@ -356,13 +537,215 @@
   document.getElementById('resetBtn').addEventListener('click', () => {
     if (!confirm('Wyczyścić wszystkie zaznaczenia?')) return;
     state = {};
-    localStorage.removeItem(STORAGE_KEY);
+    if (hasStorage) { try { localStorage.removeItem(STORAGE_KEY); } catch(e){} }
     allItems.forEach(li => {
       li.querySelector('input').checked = false;
       li.classList.remove('checked');
     });
     updateProgress();
+    saveState();
+    showStatus('Wyczyszczono.', 'ok');
   });
+
+  function showStatus(msg, kind){
+    const el = document.getElementById('ioStatus');
+    el.textContent = msg;
+    el.className = 'io-status' + (kind ? ' ' + kind : '');
+    if (kind !== 'err') {
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 4000);
+    }
+  }
+
+  // ---- Export ----
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const doneKeys = {};
+    allItems.forEach(li => {
+      const cb = li.querySelector('input[type=checkbox]');
+      if (cb.checked) doneKeys[cb.dataset.key] = true;
+    });
+    const payload = {
+      app: 'gta6-checklist',
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      done: doneKeys
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0,10);
+    a.href = url;
+    a.download = 'gta6-checklist-postep-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showStatus('Wyeksportowano plik JSON z postępem.', 'ok');
+  });
+
+  // ---- Import ----
+  const importFileInput = document.getElementById('importFile');
+  document.getElementById('importBtn').addEventListener('click', () => {
+    importFileInput.value = '';
+    importFileInput.click();
+  });
+
+  importFileInput.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data;
+      try {
+        data = JSON.parse(reader.result);
+      } catch (err) {
+        showStatus('Błąd: to nie jest poprawny plik JSON.', 'err');
+        return;
+      }
+      const incomingDone = data && data.done && typeof data.done === 'object' ? data.done : null;
+      if (!incomingDone) {
+        showStatus('Błąd: plik nie zawiera rozpoznawalnych danych postępu.', 'err');
+        return;
+      }
+      const replace = confirm('Zastąpić obecny postęp danymi z pliku? OK = zastąp całość, Anuluj = połącz (dodaj zaznaczone z pliku, zachowaj obecne).');
+      if (replace) {
+        state = {};
+        allItems.forEach(li => {
+          li.querySelector('input').checked = false;
+          li.classList.remove('checked');
+        });
+      }
+      let matched = 0, unmatched = 0;
+      Object.keys(incomingDone).forEach(key => {
+        if (!incomingDone[key]) return;
+        const cb = allItems.map(li => li.querySelector('input[type=checkbox]')).find(c => c.dataset.key === key);
+        if (cb) {
+          cb.checked = true;
+          cb.closest('li').classList.add('checked');
+          state[key] = true;
+          matched++;
+        } else {
+          unmatched++;
+        }
+      });
+      saveState();
+      updateProgress();
+      showStatus('Zaimportowano: ' + matched + ' pozycji' + (unmatched ? (', nierozpoznanych: ' + unmatched) : '') + '.', 'ok');
+    };
+    reader.readAsText(file);
+  });
+
+  // ---- Lokalizacje (popup z uproszczoną mapą) ----
+  const LOCATIONS = {
+    'shirley-rum': {
+      title: 'Odbierz rum od Shirley',
+      region: 'Key Lento, Leonida Keys',
+      desc: 'Zadzwoni do Ciebie Shirley (sąsiadka Jasona) mniej więcej wtedy, gdy jedziesz odebrać czynsz od Mandy / robić "Pipework". Idź do sklepu Three Sheets Liquor, na południe od domu Shirley w Key Lento, i poproś sprzedawcę o jej rum — jest już opłacony, chce tylko, żeby ktoś go odebrał.',
+      points: [{ region:'leonida', x:95, y:200, label:'Three Sheets Liquor' }]
+    },
+    'shirley-scooter': {
+      title: "Ukradnij skuter / Penumbrę Shirley",
+      region: 'Key Lento, Leonida Keys',
+      desc: 'Zaraz po oddaniu rumu Shirley pojawia się opcjonalna okazja, żeby "pożyczyć" jej skuter (Penumbrę) zaparkowany przy jej domu w Key Lento. Dostępne tylko w tym samym oknie czasowym co zadanie z rumem.',
+      points: [{ region:'leonida', x:80, y:215, label:"Dom Shirley" }]
+    },
+    'donnie-revolver': {
+      title: 'Rewolwer Donniego (misja "Don Gone")',
+      region: 'Key Lento, Leonida Keys',
+      desc: 'W trakcie misji "Don Gone" chowasz torbę do bagażnika czerwonej Blisty \'85 Donniego. Zanim zniszczysz auto, otwórz bagażnik i zabierz rewolwer H&L .38 — przy okazji weź też okulary Donniego leżące obok zlewu w przyczepie.',
+      points: [{ region:'leonida', x:105, y:185, label:"Przyczepa Donniego" }]
+    },
+    'vicki-show': {
+      title: "Pokaz Vicki w Delight's Cabaret",
+      region: 'Port Gellhorn, Kelly County',
+      desc: "Klub Delight's Cabaret stoi w centrum Port Gellhorn, na skrzyżowaniu I-404 i Glenwood Ave (fioletowa ikona \"D\" na mapie). Pokaz Vicki odbywa się między ok. 15:00 a 18:00 w grze, w oknie między misjami \"Girls' Trip\" a \"Afternoon Delight\" — potem Vicki na stałe odchodzi z klubu.",
+      points: [{ region:'kelly', x:175, y:130, label:"Delight's Cabaret" }]
+    },
+    'ufo-quest': {
+      title: 'Wątek poboczny UFO',
+      region: 'Port Gellhorn, Kelly County',
+      desc: 'Jedź sam (bez drugiej postaci) na gruntową drogę na północny zachód od Starlet Motel, niedaleko warsztatu Moses\'a (Watkins Auto Parts). Po 2:00 w nocy szukaj porzuconego auta z migającymi światłami i otwartymi drzwiami — to początek wątku.',
+      points: [{ region:'kelly', x:140, y:110, label:'Droga przy Starlet Motel' }]
+    },
+    'race-yago': {
+      title: 'Race Against Yago',
+      region: 'Salton, Vice City',
+      desc: 'Odblokowuje się w rozdziale 3 zaraz po zadaniu Yago "Bumper to Bumper" — wiadomość od niego przychodzi po kilku dniach w grze (rób w międzyczasie inne misje). Na mapie pojawia się różowa ikona z klepsydrą w dzielnicy Salton.',
+      points: [{ region:'vicecity', x:255, y:130, label:'Salton' }]
+    },
+    'kitty-litter': {
+      title: 'Kitty Litter Labs',
+      region: 'Wiele dzielnic Vice City',
+      desc: 'Pierwsze laboratorium wskazuje Tyrone w przyczepach w La Perle, zaraz po misji "Here, Kitty Kitty". Kolejne (ok. 18-19 szt.) rozsiane są po całym Vice City: La Perle, Decor District, Rockridge, Crosstown, Tequesta, VCIA/Vice-Dale i South Balsero. Rozpoznasz je po dymiącym kominie i furgonetce "Spin On This" zaparkowanej obok.',
+      points: [
+        { region:'vicecity', x:250, y:95, label:'La Perle' },
+        { region:'vicecity', x:300, y:70, label:'Decor District' },
+        { region:'vicecity', x:330, y:110, label:'Crosstown / Tequesta' },
+        { region:'vicecity', x:245, y:145, label:'South Balsero' }
+      ]
+    },
+    'zorrusso-randy': {
+      title: 'Ukradnij Zorrusso dla Randy\'ego',
+      region: 'Ocean Beach, Vice City',
+      desc: 'Odblokowuje się po misji "Crosstown Traffic" — Randy dzwoni z kolejnym zleceniem. Czerwone Zorrusso stoi w zamkniętym, otoczonym murem garażu podziemnym apartamentowca Hathaway Apartments w Ocean Beach (wejście przez przeskoczenie muru). Po skopiowaniu kluczy pilnuj trackera na minimapie, uciekając do salonu Randy\'ego.',
+      points: [{ region:'vicecity', x:345, y:35, label:'Hathaway Apartments' }]
+    }
+  };
+
+  const overlay = document.getElementById('locModalOverlay');
+  const modalTitle = document.getElementById('locModalTitle');
+  const modalRegion = document.getElementById('locModalRegion');
+  const modalDesc = document.getElementById('locModalDesc');
+  const markersGroup = document.getElementById('locMarkers');
+  const regionShapes = Array.from(document.querySelectorAll('.region-shape'));
+
+  function openLocModal(key){
+    const data = LOCATIONS[key];
+    if (!data) return;
+    modalTitle.textContent = data.title;
+    modalRegion.textContent = data.region;
+    modalDesc.textContent = data.desc;
+    document.getElementById('locModalSearchHint').textContent =
+      data.points.map(p => p.label).join(', ') + ' (' + data.region + ')';
+
+    regionShapes.forEach(shape => {
+      const active = data.points.some(p => p.region === shape.dataset.region);
+      shape.setAttribute('opacity', active ? '1' : '0.45');
+      shape.setAttribute('stroke-width', active ? '3' : '2');
+    });
+
+    markersGroup.innerHTML = '';
+    data.points.forEach(p => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+      const pin = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      pin.setAttribute('cx', p.x); pin.setAttribute('cy', p.y); pin.setAttribute('r', 7);
+      pin.setAttribute('fill', '#dc2626'); pin.setAttribute('stroke', '#fff'); pin.setAttribute('stroke-width', '2');
+      const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y); dot.setAttribute('r', 2.5);
+      dot.setAttribute('fill', '#fff');
+      const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+      label.setAttribute('x', p.x); label.setAttribute('y', p.y - 11);
+      label.setAttribute('font-size', '9.5'); label.setAttribute('text-anchor', 'middle');
+      label.setAttribute('fill', '#201d1a'); label.setAttribute('font-family', 'Segoe UI, Arial, sans-serif');
+      label.setAttribute('font-weight', '700');
+      label.textContent = p.label;
+      g.appendChild(pin); g.appendChild(dot); g.appendChild(label);
+      markersGroup.appendChild(g);
+    });
+
+    overlay.classList.add('open');
+  }
+
+  function closeLocModal(){ overlay.classList.remove('open'); }
+
+  document.querySelectorAll('.loc-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      openLocModal(btn.dataset.loc);
+    });
+  });
+  document.getElementById('locModalClose').addEventListener('click', closeLocModal);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeLocModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLocModal(); });
 })();
 </script>
 </body>
